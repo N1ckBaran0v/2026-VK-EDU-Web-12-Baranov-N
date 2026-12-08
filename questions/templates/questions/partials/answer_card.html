@@ -2,7 +2,11 @@
     <div class="card-body">
         <div class="d-flex gap-3">
             <div class="flex-shrink-0">
-                <img src="{{ answer.profile.avatar_url.url }}" width="48" height="48" alt="avatar" class="rounded">
+                {% if answer.profile.avatar_url %}
+                    <img src="{{ MEDIA_URL }}{{ answer.profile.avatar_url.url }}" width="48" height="48" alt="avatar", class="rounded">
+                {% else %}
+                    <img src="{% static 'img/avatar.png' %}" width="48" height="48" alt="avatar" class = "rounded">
+                {% endif %}
             </div>
             <div class="flex-grow-1">
                 <div class="d-flex justify-content-between align-items-center mb-2">
