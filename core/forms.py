@@ -2,8 +2,51 @@ from django import forms
 from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
-from django.conf import settings
+
+from .models import *
+
+User = get_user_model()
 
 class LoginForm(forms.Form):
     username = forms.CharField(label="Логин", max_length=150)
     password = forms.CharField(label="Пароль", widget=forms.PasswordInput)
+
+class SignupForm(forms.Form):
+    username = forms.CharField(label="Логин", min_length=3, max_length=30)
+    email = forms.EmailField(label="Email")
+    name = forms.CharField(label="Имя пользователя", min_length=3, max_length=150)
+    password = forms.CharField(label="Пароль", widget=forms.PasswordInput)
+    password_repeat = forms.CharField(label="Повторите пароль", widget=forms.PasswordInput)
+    avatar = forms.ImageField(required=False)
+
+    def clean_username(self):
+        username = self.cleaned_data["username"]
+        if User.objects.filter(username__iexact=username).exists():
+            raise ValidationError("Такой логин уже существует.")
+        return username
+
+    def clean_password(self):
+        password = self.cleaned_data["password"]
+        validate_password(password)
+        return password
+
+    def clean(self):
+        cleaned_data = super().clean()
+        password = cleaned_data.get("password")
+        password_repeat = cleaned_data.get("password_repeat")
+        if password and password_repeat and password != password_repeat:
+            self.add_error("password_repeat", "Пароли не совпадают.")
+        return cleaned_data
+
+    def save(self):
+        user = User.objects.create_user(
+            username=self.cleaned_data["username"],
+            email=self.cleaned_data["email"],
+            password=self.cleaned_data["password"]
+        )
+        Profile.objects.create(
+            user=user,
+            name=self.cleaned_data["name"],
+            avatar_url=self.cleaned_data.get("avatar")
+        )
+        return user

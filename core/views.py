@@ -29,27 +29,19 @@ def login_view(request):
             )
     else:
         form = LoginForm()
-    return render(request, "core/login.html", {
-        "form": form,
-        "next": next_url,
-    })
-
-def logout_view(request):
-    if request.method == "POST":
-        next_url = request.POST.get("next")
-        logout(request)
-        next_url = validate_next(request, next_url)
-    return redirect(next_url)
+    return render(request, "core/login.html", {"form": form, "next": next_url})
 
 def signup_view(request):
-    data = get_data()
-    data["errors"] = {
-        "login": ["Некорректный логин"],
-        "username": ["Некорректное имя пользователя"],
-        "email": ["Некорректная почта"],
-        "password": ["Пароли не совпадают"]
-    }
-    return render(request, "core/signup.html", data)
+    if request.method == "POST":
+        form = SignupForm(request.POST, request.FILES)
+        if form.is_valid():
+            with transaction.atomic():
+                user = form.save()
+            login(request, user)
+            return redirect("index")
+    else:
+        form = SignupForm()
+    return render(request, "core/signup.html", {"form": form})
 
 def profile_view(request):
     data = get_data(is_authentificated=True)
