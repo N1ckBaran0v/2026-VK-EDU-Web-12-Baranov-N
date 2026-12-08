@@ -49,7 +49,9 @@
     <h5 class="mb-0">Ответы ({{ question.answers_count }})</h5>
 
     {% for answer in page_obj %}
-        {% include "questions/partials/answer_card.html" with answer=answer can_mark_correct=can_mark_correct %}
+        <div id="answer-{{ answer.pk }}">
+            {% include "questions/partials/answer_card.html" with answer=answer can_mark_correct=can_mark_correct %}
+        </div>
     {% empty %}
         <p class="text-muted">Ответов пока нет.</p>
     {% endfor %}
@@ -59,28 +61,31 @@
     <div class="card">
         <div class="card-body">
             <h5 class="card-title mb-3">Ваш ответ</h5>
-            <form method="post" action="{% url 'question' question.id %}">
-                {% csrf_token %}
-                <div class="mb-3">
-                    <label for="answerText" class="form-label">Текст ответа</label>
-                    <textarea class="form-control {% if errors.text %}is-invalid{% endif %}"
-                              id="answerText" name="text" rows="5"
-                              placeholder="Напишите ваш ответ..."></textarea>
-                    {% if errors.text %}
-                        <div class="invalid-feedback">{{ errors.text }}</div>
-                    {% endif %}
-                </div>
-                <div class="d-flex justify-content-between align-items-center">
-                    {% if is_authenticated %}
-                        <small class="text-muted">Вы вошли как {{ username }}</small>
-                    {% else %}
-                        <small class="text-muted">
-                            <a href="{% url 'login' %}">Войдите</a>, чтобы ответить
-                        </small>
-                    {% endif %}
-                    <button type="submit" class="btn btn-danger">Отправить ответ</button>
-                </div>
-            </form>
+            {% if request.user.is_authenticated %}
+                <form method="post" action="{% url 'question' question.id %}">
+                    {% csrf_token %}
+
+                    <div class="mb-3">
+                        <label for="{{ answer_form.content.id_for_label }}"
+                            class="form-label">
+                            Текст ответа
+                        </label>
+                        {{ answer_form.content }}
+                        {% for error in answer_form.content.errors %}
+                            <div class="invalid-feedback d-block">
+                                {{ error }}
+                            </div>
+                        {% endfor %}
+                    </div>
+                    <div class="d-flex justify-content-end">
+                        <button type="submit" class="btn btn-danger">
+                            Отправить ответ
+                        </button>
+                    </div>
+                </form>
+            {% else %}
+                <p class="text-muted mb-0"><a href="{% url 'login' %}">Войдите</a>, чтобы оставить ответ.</p>
+            {% endif %}
         </div>
     </div>
 </div>

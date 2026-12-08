@@ -59,6 +59,9 @@ class AnswerManager(models.Manager):
             rating=Sum("answerlike__value", default=0)
         ).select_related("profile").order_by("-rating", "-created_at");
 
+    def get_by_question(self, question):
+        return self.get_queryset().filter(question=question)
+
 class Answer(DefaultModel):
     question = models.ForeignKey(Question, on_delete=models.CASCADE, verbose_name="вопрос")
     content = models.TextField(verbose_name="текст ответа", max_length=1000)

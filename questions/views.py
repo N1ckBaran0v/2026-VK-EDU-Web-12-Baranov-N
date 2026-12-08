@@ -1,11 +1,16 @@
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404, render, redirect
+from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
-from datetime import datetime, timedelta
+from django.urls import reverse
+
 from .models import *
+from .forms import *
 
 # Create your views here.
 
-def paginate(objects_list, request, per_page=20):
+PAGE_SIZE = 20
+
+def paginate(objects_list, request, per_page=PAGE_SIZE):
     page_num = request.GET.get("page", 1)
     paginator = Paginator(objects_list, per_page)
     try:
@@ -33,33 +38,38 @@ def tag_view(request, tag_slug):
     return render(request, "questions/tag.html", data)
 
 def question_view(request, question_id):
-    data = get_data(is_authentificated=True)
-    data["question"] = get_object_or_404(Question, pk=question_id)
-    data["page_obj"] = paginate(Answer.objects.get_queryset(), request)
-    data["can_mark_correct"] = True
-    data["errors"] = {}
-    return render(request, "questions/question.html", data)
+    question = get_object_or_404(Question, pk=question_id)    
+    answers = Answer.objects.get_by_question(question)
+    page_obj = paginate(answers, request)
+    if request.method == "POST":
+        if not request.user.is_authentificated:
+            return redirect("login")
+        form = AnswerForm(request.POST, question=question, profile=request.user.profile)
+        if form.is_valid():
+            answer = form.save()
+            answer_ids = list(answers.values_list("pk", flat=True))
+            answer_position = answer_ids.index(answer.pk)
+            page_number = answer_position // PAGE_SIZE + 1
+            url = reverse("question", kwargs={"question_id": question.pk})
+            return redirect(f"{url}?page={page_number}#answer-{answer.pk}")
+    else:
+        form = AnswerForm(question=question, profile=request.user.profile)
+    context = {"question": question, "page_obj": page_obj, "answer_form": form, "can_mark_correct": False}
+    return render(request, "questions/question.html", context)
 
+@login_required
 def ask_view(request):
-    data = get_data(is_authentificated=True)
-    data["errors"] = {}
-    return render(request, "questions/ask.html", data)
+    if request.method == "POST":
+        form = QuestionForm(request.POST, profile=request.user.profile)
+        if form.is_valid():
+            question = form.save()
+            return redirect("question", question_id=question.pk)
+    else:
+        form = QuestionForm(profile=request.user.profile)
+    context = {"form": form}
+    return render(request, "questions/ask.html", context)
 
 # Заглушки
-
-def get_question(question_id):
-    return {
-        "id": question_id,
-        "title": "Как правильно организовать структуру проекта на React?",
-        "text": "Только начал изучать React и не могу понять, как лучше разбить проект на компоненты и папки. Поделитесь опытом, как это делаете вы. Интересует и структура для небольших проектов, и для крупных приложений с множеством модулей.",
-        "author_name": "Red Guy",
-        "author_avatar_url": "core/img/avatar.png",
-        "created_at": datetime.now() - timedelta(hours=3),
-        "tags": ["react", "frontend", "javascript"],
-        "rating": 6,
-        "user_vote": 0,
-        "answers_count": 5,
-    }
 
 def get_data(is_authentificated=False):
     data = {
