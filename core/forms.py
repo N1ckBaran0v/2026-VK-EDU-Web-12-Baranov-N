@@ -50,3 +50,58 @@ class SignupForm(forms.Form):
             avatar_url=self.cleaned_data.get("avatar")
         )
         return user
+
+class ProfileForm(forms.ModelForm):
+    login = forms.CharField(label="Логин", max_length=30, min_length=3)
+    email = forms.EmailField(label="Email")
+    old_password = forms.CharField(label="Текущий пароль", required=False, widget=forms.PasswordInput)
+    new_password = forms.CharField(label="Новый пароль", required=False, widget=forms.PasswordInput)
+    new_password_repeat = forms.CharField(label="Повторите новый пароль", required=False, widget=forms.PasswordInput)
+
+    class Meta:
+        model = Profile
+        fields = ("name", "avatar_url")
+        labels = {"name": "Имя пользователя", "avatar_url": "Фотография"}
+
+    def __init__(self, *args, **kwargs):
+        self.user = kwargs.pop("user")
+        super().__init__(*args, **kwargs)
+        self.fields["login"].initial = self.user.username
+        self.fields["email"].initial = self.user.email
+
+    def clean_login(self):
+        login = self.cleaned_data["login"]
+        if User.objects.filter(username__iexact=login).exclude(pk=self.user.pk).exists():
+            raise ValidationError("Логин уже занят.")
+        return login
+
+    def clean(self):
+        cleaned_data = super().clean()
+        old_password = cleaned_data.get("old_password")
+        new_password = cleaned_data.get("new_password")
+        new_password_repeat = cleaned_data.get("new_password_repeat")
+        if new_password or new_password_repeat:
+            if not old_password:
+                self.add_error("old_password", "Введите текущий пароль.")
+            elif not self.user.check_password(old_password):
+                self.add_error("old_password", "Неверный пароль.")
+            if new_password != new_password_repeat:
+                self.add_error("new_password_repeat", "Пароли не совпадают.")
+            if new_password:
+                try:
+                    validate_password(new_password, user=self.user)
+                except ValidationError as error:
+                    self.add_error("new_password", error)
+        return cleaned_data
+
+    def save(self, commit=True):
+        profile = super().save(commit=False)
+        self.user.username = self.cleaned_data["login"]
+        self.user.email = self.cleaned_data["email"]
+        new_password = self.cleaned_data.get("new_password")
+        if new_password:
+            self.user.set_password(new_password)
+        if commit:
+            self.user.save()
+            profile.save()
+        return profile
