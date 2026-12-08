@@ -7,14 +7,13 @@
     <div class="col-12 col-md-8 col-lg-5">
         <h4 class="mb-3 text-center">Вход</h4>
 
-        {% if error %}
-            <div class="alert alert-danger py-2" role="alert">
-                {{ error }}
-            </div>
-        {% endif %}
-
         <form method="post" action="{% url 'login' %}">
             {% csrf_token %}
+            <input type="hidden" name="next" value="{{ next|default:'index' }}">
+
+            {% for error in form.non_field_errors %}
+                <div class="alert alert-danger">{{ error }}</div>
+            {% endfor %}
 
             <div class="mb-3">
                 <label for="loginUsername" class="form-label">Логин</label>
