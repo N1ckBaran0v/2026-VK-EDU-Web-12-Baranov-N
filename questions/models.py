@@ -1,5 +1,6 @@
 from django.db import models
-from django.db.models import Subquery, OuterRef
+from django.db.models import Subquery, OuterRef, IntegerField
+from django.db.models.functions import Coalesce
 from django.db.models.aggregates import Count, Sum
 
 from core.models import Profile
@@ -34,10 +35,14 @@ class QuestionManager(models.Manager):
     def get_for_user(self, profile=None):
         queryset = self.get_queryset()
         if profile:
-            queryset = queryset.annotate(user_vote=Subquery(QuestionLike.objects.filter(
-                question=OuterRef("pk"),
-                profile=profile
-            ))).values("value")[:1]
+            user_vote = Subquery(
+                QuestionLike.objects.filter(
+                    question=OuterRef("pk"),
+                    profile=profile,
+                ).values("value")[:1],
+                output_field=IntegerField(),
+            )
+            queryset = queryset.annotate(user_vote=Coalesce(user_vote, 0))
         return queryset
 
     def get_new(self, profile=None):
@@ -72,10 +77,14 @@ class AnswerManager(models.Manager):
     def get_for_user(self, profile=None):
         queryset = self.get_queryset()
         if profile:
-            queryset = queryset.annotate(user_vote=Subquery(AnswerLike.objects.filter(
-                answer=OuterRef("pk"),
-                profile=profile
-            ))).values("value")[:1]
+            user_vote = Subquery(
+                AnswerLike.objects.filter(
+                    answer=OuterRef("pk"),
+                    profile=profile,
+                ).values("value")[:1],
+                output_field=IntegerField(),
+            )
+            queryset = queryset.annotate(user_vote=Coalesce(user_vote, 0))
         return queryset
 
     def get_by_question(self, question, profile=None):

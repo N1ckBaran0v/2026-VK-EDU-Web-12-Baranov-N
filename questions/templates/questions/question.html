@@ -12,7 +12,7 @@
             <div class="d-flex gap-3">
                 <div class="flex-shrink-0">
                     {% if question.profile.avatar_url %}
-                        <img src="{{ MEDIA_URL }}{{ question.profile.avatar_url.url }}" width="64" height="64" alt="avatar", class="rounded">
+                        <img src="{{ MEDIA_URL }}{{ question.profile.avatar_url }}" width="64" height="64" alt="avatar", class="rounded">
                     {% else %}
                         <img src="{% static 'img/avatar.png' %}" width="64" height="64" alt="avatar" class = "rounded">
                     {% endif %}

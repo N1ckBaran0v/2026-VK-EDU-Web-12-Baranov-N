@@ -13,11 +13,11 @@ class LoginForm(forms.Form):
 
 class SignupForm(forms.Form):
     username = forms.CharField(label="Логин", min_length=3, max_length=30)
-    email = forms.EmailField(label="Email")
+    email = forms.EmailField(label="Почта")
     name = forms.CharField(label="Имя пользователя", min_length=3, max_length=150)
     password = forms.CharField(label="Пароль", widget=forms.PasswordInput)
     password_repeat = forms.CharField(label="Повторите пароль", widget=forms.PasswordInput)
-    avatar = forms.ImageField(required=False)
+    avatar = forms.ImageField(label="Аватар", required=False)
 
     def clean_username(self):
         username = self.cleaned_data["username"]
