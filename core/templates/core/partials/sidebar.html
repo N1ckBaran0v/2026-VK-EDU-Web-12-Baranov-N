@@ -2,9 +2,9 @@
 <div class="row">
     <div class="col">
         {% for tag in popular_tags %}
-            <a href="{% url 'tag' tag %}" class="text-decoration-none">
+            <a href="{% url 'tag' tag.slug %}" class="text-decoration-none">
                 <span class="badge text-{% cycle 'primary' 'secondary' 'success' 'danger' 'warning' 'info' %}">
-                    {{ tag }}
+                    {{ tag.name }}
                 </span>
             </a>
         {% empty %}

@@ -24,16 +24,16 @@ def paginate(objects_list, request, per_page=PAGE_SIZE):
     return page
 
 def index_view(request):
-    page_obj = paginate(Question.objects.get_new(get_profile()), request)
+    page_obj = paginate(Question.objects.get_new(get_profile(request)), request)
     return render(request, "questions/index.html", {"page_obj": page_obj})
 
 def hot_view(request):
-    page_obj = paginate(Question.objects.get_hot(get_profile()), request)
+    page_obj = paginate(Question.objects.get_hot(get_profile(request)), request)
     return render(request, "questions/hot.html", {"page_obj": page_obj})
 
 def tag_view(request, tag_slug):
     tag = get_object_or_404(Tag, slug=tag_slug)
-    page_obj = paginate(Question.objects.get_by_tag(tag_slug, get_profile()), request)
+    page_obj = paginate(Question.objects.get_by_tag(tag_slug, get_profile(request)), request)
     return render(request, "questions/tag.html", {"tag": tag, "page_obj": page_obj})
 
 def question_view(request, question_id):

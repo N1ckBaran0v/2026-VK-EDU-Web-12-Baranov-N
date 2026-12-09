@@ -1,5 +1,7 @@
 {% extends "core/layout/base.html" %}
 
+{% load static %}
+
 {% block title %}Новые вопросы - AskBaranov{% endblock %}
 
 {% block content %}
@@ -18,5 +20,9 @@
     {% include "questions/partials/pagination.html" with page_obj=page_obj %}
 </div>
 
+
+{% endblock %}
+
+{% block script %}
 <script src="{% static '/question/js/voting.js' %}"></script>
 {% endblock %}
