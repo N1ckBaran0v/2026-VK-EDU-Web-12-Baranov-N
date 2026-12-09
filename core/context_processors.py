@@ -1,43 +1,17 @@
-def sidebar_data(request):
+from django.contrib.auth import get_user_model
+from questions.models import Tag
+from django.db.models.aggregates import Count
+
+User = get_user_model()
+
+def sidebar_data(_):
     return {
         "popular_tags": get_tags(),
         "top_users": get_top_users(),
     }
 
 def get_tags():
-    return [
-        "frontend",
-        "backend",
-        "devops",
-        "security",
-        "testing",
-        "docker",
-        "kubernetes",
-        "postgresql",
-        "mongodb",
-        "redis",
-        "graphql",
-        "rest-api",
-        "microservices",
-        "machine-learning",
-        "algorithms",
-        "git",
-        "linux",
-        "nginx",
-        "ci-cd",
-        "cloud",
-    ]
+    return Tag.objects.get_queryset().annotate(question_count=Count("question")).order_by("-question_count", "pk")[:20]
 
 def get_top_users():
-    return [
-        "Uncle Sam",
-        "Red Guy",
-        "Count Dooku",
-        "S. Holmes",
-        "Darth Vader",
-        "Lara Croft",
-        "Gordon Freeman",
-        "Princess Leia",
-        "W. White",
-        "Tyler Durden"
-    ]
+    return User.objects.select_related("profile").annotate(answer_count=Count("answer")).order_by("-answer_count", "pk")[:10]
