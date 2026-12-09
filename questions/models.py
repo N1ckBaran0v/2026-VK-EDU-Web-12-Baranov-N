@@ -1,4 +1,5 @@
 from django.db import models
+from django.db.models import Subquery, OuterRef
 from django.db.models.aggregates import Count, Sum
 
 from core.models import Profile
@@ -30,14 +31,23 @@ class QuestionManager(models.Manager):
             answers_count=Count("answer", distinct=True)
         ).select_related("profile").prefetch_related("tags")
 
-    def get_new(self):
-        return self.get_queryset().order_by("-created_at")
+    def get_for_user(self, profile=None):
+        queryset = self.get_queryset()
+        if profile:
+            queryset = queryset.annotate(user_vote=Subquery(QuestionLike.objects.filter(
+                question=OuterRef("pk"),
+                profile=profile
+            ))).values("value")[:1]
+        return queryset
 
-    def get_hot(self):
-        return self.get_queryset().order_by("-rating", "-created_at")
+    def get_new(self, profile=None):
+        return self.get_for_user(profile).order_by("-created_at")
 
-    def get_by_tag(self, tag):
-        return self.get_queryset().filter(tags__slug=tag).order_by("-created_at")
+    def get_hot(self, profile=None):
+        return self.get_for_user(profile).order_by("-rating", "-created_at")
+
+    def get_by_tag(self, tag, profile=None):
+        return self.get_for_user(profile).filter(tags__slug=tag).order_by("-created_at")
 
 class Question(DefaultModel):
     title = models.TextField(verbose_name="заголовок вопроса", max_length=50)
@@ -59,8 +69,17 @@ class AnswerManager(models.Manager):
             rating=Sum("answerlike__value", default=0)
         ).select_related("profile").order_by("-rating", "-created_at");
 
-    def get_by_question(self, question):
-        return self.get_queryset().filter(question=question)
+    def get_for_user(self, profile=None):
+        queryset = self.get_queryset()
+        if profile:
+            queryset = queryset.annotate(user_vote=Subquery(AnswerLike.objects.filter(
+                answer=OuterRef("pk"),
+                profile=profile
+            ))).values("value")[:1]
+        return queryset
+
+    def get_by_question(self, question, profile=None):
+        return self.get_for_user(profile).filter(question=question)
 
 class Answer(DefaultModel):
     question = models.ForeignKey(Question, on_delete=models.CASCADE, verbose_name="вопрос")

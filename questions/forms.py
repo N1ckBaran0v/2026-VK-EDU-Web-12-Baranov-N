@@ -1,7 +1,7 @@
 from django import forms
 from django.utils.text import slugify
 
-from .models import Question, Answer, Tag
+from .models import *
 
 class QuestionForm(forms.ModelForm):
     tags_text = forms.CharField(
@@ -88,3 +88,43 @@ class AnswerForm(forms.ModelForm):
         if commit:
             answer.save()
         return answer
+
+class QuestionVoteForm(forms.Form):
+    question_id = forms.IntegerField(min_value=1)
+    value = forms.TypedChoiceField(choices=((1, "Лайк"), (-1, "Дизлайк")), coerce=int)
+
+    def save(self, profile):
+        question_id = self.cleaned_data["question_id"]
+        value = self.cleaned_data["value"]
+        reaction, created = QuestionLike.objects.get_or_create(
+            profile=profile,
+            question_id=question_id,
+            defaults={"value": value}
+        )
+        if not created:
+            if reaction.value == value:
+                reaction.delete()
+                return None
+            reaction.value = value
+            reaction.save(update_fields=["value"])
+        return reaction
+
+class AnswerVoteForm(forms.Form):
+    answer_id = forms.IntegerField(min_value=1)
+    value = forms.TypedChoiceField(choices=((1, "Лайк"), (-1, "Дизлайк")), coerce=int)
+
+    def save(self, profile):
+        answer_id = self.cleaned_data["answer_id"]
+        value = self.cleaned_data["value"]
+        reaction, created = AnswerLike.objects.get_or_create(
+            profile=profile,
+            answer_id=answer_id,
+            defaults={"value": value}
+        )
+        if not created:
+            if reaction.value == value:
+                reaction.delete()
+                return None
+            reaction.value = value
+            reaction.save(update_fields=["value"])
+        return reaction

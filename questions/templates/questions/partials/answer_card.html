@@ -18,21 +18,40 @@
                 <p class="mb-3">{{ answer.content }}</p>
                 <div class="d-flex justify-content-between align-items-center">
                     <div class="d-flex align-items-center gap-3">
-                        <div class="d-flex align-items-center gap-2">
-                            <span class="fw-bold">{{ answer.rating }}</span>
+                        <div class="d-flex align-items-center gap-2 vote-block"
+                             data-vote-url="{% url 'answer_vote' %}"
+                             data-target-id="{{ answer.pk }}"
+                             data-target-type="answer">
+                            <span class="fw-bold vote-rating">{{ answer.rating }}</span>
                             <div class="d-flex flex-column">
                                 <button type="button"
-                                        class="btn btn-sm p-0 lh-1 {% if answer.user_vote == 1 %}text-success{% else %}text-black{% endif %}">▲</button>
+                                        class="btn btn-sm p-0 lh-1 vote-button
+                                        {% if answer.user_vote == 1 %}text-success{% else %}text-black{% endif %}"
+                                        data-value="1"
+                                        {% if not request.user.is_authenticated %}disabled{% endif %}>
+                                    ▲
+                                </button>
                                 <button type="button"
-                                        class="btn btn-sm p-0 lh-1 {% if answer.user_vote == -1 %}text-danger{% else %}text-black{% endif %}">▼</button>
+                                        class="btn btn-sm p-0 lh-1 vote-button
+                                        {% if answer.user_vote == -1 %}text-danger{% else %}text-black{% endif %}"
+                                        data-value="-1"
+                                        {% if not request.user.is_authenticated %}disabled{% endif %}>
+                                    ▼
+                                </button>
                             </div>
                         </div>
                         {% if can_mark_correct %}
+                        <button type="button"
+                                class="btn btn-sm {% if answer.is_correct %}btn-success{% else %}btn-outline-success{% endif %} correct-button"
+                                data-answer-id="{{ answer.pk }}"
+                                data-question-id="{{ answer.question_id }}"
+                                data-url="{% url 'mark_correct' %}">
                             {% if answer.is_correct %}
-                                <button type="button" class="btn btn-sm btn-success">Ответ правильный</button>
+                                Ответ правильный
                             {% else %}
-                                <button type="button" class="btn btn-sm btn-outline-success">Отметить правильным</button>
+                                Отметить правильным
                             {% endif %}
+                            </button>
                         {% endif %}
                     </div>
                     <small class="text-muted">{{ answer.created_at|timesince }} назад</small>
