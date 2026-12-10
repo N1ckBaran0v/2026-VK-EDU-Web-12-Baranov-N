@@ -27,39 +27,13 @@ class DefaultModel(models.Model):
 
 class QuestionManager(models.Manager):
     def get_queryset(self):
-        rating_sub = (
-            QuestionLike.objects
-            .filter(question=OuterRef("pk"))
-            .values("question")             
-            .annotate(s=Sum("value"))           
-            .values("s")[:1]                    
-        )
-
-        answers_sub = (
-            Answer.objects
-            .filter(question=OuterRef("pk"))
-            .values("question")
-            .annotate(c=Count("pk"))
-            .values("c")[:1]
-        )
-
-        queryset = (
-            super().get_queryset()
-            .annotate(
-                rating=Coalesce(
-                    Subquery(rating_sub, output_field=IntegerField()),
-                    Value(0),
-                ),
-                answers_count=Coalesce(
-                    Subquery(answers_sub, output_field=IntegerField()),
-                    Value(0),
-                ),
-            )
-            .select_related("profile")
-            .prefetch_related("tags")
-        )
-
-        return queryset
+        rating_sub = QuestionLike.objects.filter(question=OuterRef("pk")).order_by().values("question").annotate(s=Sum("value")).values("s")[:1]                    
+        answers_sub = Answer.objects.filter(question=OuterRef("pk")).order_by().values("question").annotate(c=Count("pk", distinct=True)).values("c")[:1]
+        return super().get_queryset().annotate(
+                rating=Coalesce(Subquery(rating_sub, output_field=IntegerField()), Value(0))
+            ).annotate(
+                answers_count=Coalesce(Subquery(answers_sub, output_field=IntegerField()), Value(0)),
+            ).select_related("profile").prefetch_related("tags")
 
     def get_for_user(self, profile=None):
         queryset = self.get_queryset()

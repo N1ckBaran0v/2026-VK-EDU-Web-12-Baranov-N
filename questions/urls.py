@@ -9,4 +9,5 @@ urlpatterns = [
     path("ask/", views.ask_view, name="ask"),
     path("question/vote/", views.question_vote_view, name="question_vote"),
     path("answer/vote/", views.answer_vote_view, name="answer_vote"),
+    path("answer/mark_correct/", views.mark_correct_view, name="mark_correct"),
 ]

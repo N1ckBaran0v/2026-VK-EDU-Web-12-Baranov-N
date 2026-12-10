@@ -34,17 +34,27 @@
                         {% endfor %}
                     </div>
                     <div class="d-flex justify-content-between align-items-center">
-                        <div class="d-flex align-items-center gap-3">
-                            <div class="d-flex align-items-center gap-2">
-                                <span class="fw-bold">{{ question.rating }}</span>
-                                <div class="d-flex flex-column">
-                                    <button type="button"
-                                            class="btn btn-sm p-0 lh-1 {% if question.user_vote == 1 %}text-success{% else %}text-black{% endif %}">▲</button>
-                                    <button type="button"
-                                            class="btn btn-sm p-0 lh-1 {% if question.user_vote == -1 %}text-danger{% else %}text-black{% endif %}">▼</button>
-                                </div>
+                        <div class="d-flex align-items-center gap-2 vote-block"
+                            data-vote-url="{% url 'question_vote' %}"
+                            data-target-id="{{ question.pk }}"
+                            data-target-type="question">
+                            <span class="fw-bold vote-rating">{{ question.rating }}</span>
+                            <div class="d-flex flex-column">
+                                <button type="button"
+                                        class="btn btn-sm p-0 lh-1 vote-button
+                                        {% if question.user_vote == 1 %}text-success{% else %}text-black{% endif %}"
+                                        data-value="1"
+                                        {% if not request.user.is_authenticated %}disabled{% endif %}>
+                                    ▲
+                                </button>
+                                <button type="button"
+                                        class="btn btn-sm p-0 lh-1 vote-button
+                                        {% if question.user_vote == -1 %}text-danger{% else %}text-black{% endif %}"
+                                        data-value="-1"
+                                        {% if not request.user.is_authenticated %}disabled{% endif %}>
+                                    ▼
+                                </button>
                             </div>
-                            <span class="text-muted">Ответов: {{ question.answers_count }}</span>
                         </div>
                     </div>
                 </div>
@@ -96,5 +106,6 @@
     </div>
 </div>
 
-<script src="{% static '/question/js/voting.js' %}"></script>
+<script src="{% static 'questions/js/voting.js' %}"></script>
+
 {% endblock %}

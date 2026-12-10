@@ -83,12 +83,6 @@ class AnswerForm(forms.ModelForm):
             }),
         }
 
-    def save(self, commit=True):
-        answer = super().save(commit=False)
-        if commit:
-            answer.save()
-        return answer
-
 class QuestionVoteForm(forms.Form):
     question_id = forms.IntegerField(min_value=1)
     value = forms.TypedChoiceField(choices=((1, "Лайк"), (-1, "Дизлайк")), coerce=int)
