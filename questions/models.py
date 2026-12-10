@@ -1,5 +1,5 @@
 from django.db import models
-from django.db.models import Subquery, OuterRef, IntegerField
+from django.db.models import Subquery, OuterRef, IntegerField, Value
 from django.db.models.functions import Coalesce
 from django.db.models.aggregates import Count, Sum
 
@@ -27,10 +27,39 @@ class DefaultModel(models.Model):
 
 class QuestionManager(models.Manager):
     def get_queryset(self):
-        return super().get_queryset().annotate(
-            rating=Sum("questionlike__value", default=0), 
-            answers_count=Count("answer", distinct=True)
-        ).select_related("profile").prefetch_related("tags")
+        rating_sub = (
+            QuestionLike.objects
+            .filter(question=OuterRef("pk"))
+            .values("question")             
+            .annotate(s=Sum("value"))           
+            .values("s")[:1]                    
+        )
+
+        answers_sub = (
+            Answer.objects
+            .filter(question=OuterRef("pk"))
+            .values("question")
+            .annotate(c=Count("pk"))
+            .values("c")[:1]
+        )
+
+        queryset = (
+            super().get_queryset()
+            .annotate(
+                rating=Coalesce(
+                    Subquery(rating_sub, output_field=IntegerField()),
+                    Value(0),
+                ),
+                answers_count=Coalesce(
+                    Subquery(answers_sub, output_field=IntegerField()),
+                    Value(0),
+                ),
+            )
+            .select_related("profile")
+            .prefetch_related("tags")
+        )
+
+        return queryset
 
     def get_for_user(self, profile=None):
         queryset = self.get_queryset()

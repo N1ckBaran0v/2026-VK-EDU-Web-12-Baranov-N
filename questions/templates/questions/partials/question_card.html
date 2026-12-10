@@ -30,7 +30,7 @@
                              data-vote-url="{% url 'question_vote' %}"
                              data-target-id="{{ question.pk }}"
                              data-target-type="question">
-                            <span class="fw-bold">{{ question.rating }}</span>
+                            <span class="fw-bold vote-rating">{{ question.rating }}</span>
                             <div class="d-flex flex-column">
                                 <button type="button"
                                         class="btn btn-sm p-0 lh-1 vote-button
